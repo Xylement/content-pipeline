@@ -1,0 +1,995 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Content Pipeline - Atlas & Clement</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        :root {
+            --primary: #667eea;
+            --primary-dark: #764ba2;
+            --bg: #0f172a;
+            --surface: #1e293b;
+            --surface-light: #334155;
+            --text: #f1f5f9;
+            --text-muted: #94a3b8;
+            --border: #475569;
+            --success: #22c55e;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+        }
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+            padding: 30px;
+            border-bottom: 1px solid var(--border);
+        }
+        
+        .header h1 {
+            font-size: 2rem;
+            margin-bottom: 10px;
+        }
+        
+        .header-stats {
+            display: flex;
+            gap: 30px;
+            margin-top: 20px;
+        }
+        
+        .stat {
+            text-align: center;
+        }
+        
+        .stat-value {
+            font-size: 2rem;
+            font-weight: 700;
+        }
+        
+        .stat-label {
+            font-size: 0.85rem;
+            opacity: 0.8;
+        }
+        
+        .container {
+            display: flex;
+            height: calc(100vh - 140px);
+        }
+        
+        .sidebar {
+            width: 300px;
+            background: var(--surface);
+            border-right: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .pipeline-nav {
+            padding: 20px;
+        }
+        
+        .pipeline-nav h3 {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            color: var(--text-muted);
+            margin-bottom: 15px;
+            letter-spacing: 0.1em;
+        }
+        
+        .pipeline-stage {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 16px;
+            margin-bottom: 8px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        .pipeline-stage:hover {
+            background: var(--surface-light);
+        }
+        
+        .pipeline-stage.active {
+            background: var(--primary);
+        }
+        
+        .stage-icon {
+            font-size: 1.2rem;
+        }
+        
+        .stage-name {
+            flex: 1;
+            font-weight: 500;
+        }
+        
+        .stage-count {
+            background: var(--surface-light);
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+        
+        .pipeline-stage.active .stage-count {
+            background: rgba(255,255,255,0.2);
+        }
+        
+        .add-btn {
+            margin: 20px;
+            padding: 14px;
+            background: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        .add-btn:hover {
+            background: var(--primary-dark);
+            transform: translateY(-2px);
+        }
+        
+        .main-content {
+            flex: 1;
+            display: flex;
+            overflow: hidden;
+        }
+        
+        .content-list {
+            width: 350px;
+            background: var(--surface);
+            border-right: 1px solid var(--border);
+            overflow-y: auto;
+        }
+        
+        .list-header {
+            padding: 20px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .list-header h2 {
+            font-size: 1.1rem;
+        }
+        
+        .filter-btn {
+            background: var(--surface-light);
+            border: none;
+            color: var(--text);
+            padding: 8px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.85rem;
+        }
+        
+        .content-item {
+            padding: 16px 20px;
+            border-bottom: 1px solid var(--border);
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        .content-item:hover {
+            background: var(--surface-light);
+        }
+        
+        .content-item.active {
+            background: var(--surface-light);
+            border-left: 4px solid var(--primary);
+        }
+        
+        .content-title {
+            font-weight: 600;
+            margin-bottom: 6px;
+            line-height: 1.4;
+        }
+        
+        .content-meta {
+            display: flex;
+            gap: 12px;
+            font-size: 0.8rem;
+            color: var(--text-muted);
+        }
+        
+        .content-type {
+            background: var(--surface-light);
+            padding: 2px 8px;
+            border-radius: 4px;
+        }
+        
+        .content-editor {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        
+        .editor-header {
+            padding: 20px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .editor-actions {
+            display: flex;
+            gap: 10px;
+        }
+        
+        .btn {
+            padding: 10px 20px;
+            border-radius: 6px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+            border: none;
+        }
+        
+        .btn-primary {
+            background: var(--primary);
+            color: white;
+        }
+        
+        .btn-secondary {
+            background: var(--surface-light);
+            color: var(--text);
+        }
+        
+        .btn-success {
+            background: var(--success);
+            color: white;
+        }
+        
+        .editor-body {
+            flex: 1;
+            overflow-y: auto;
+            padding: 30px;
+        }
+        
+        .form-group {
+            margin-bottom: 24px;
+        }
+        
+        .form-group label {
+            display: block;
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: var(--text-muted);
+            margin-bottom: 8px;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+        
+        .form-group input,
+        .form-group textarea,
+        .form-group select {
+            width: 100%;
+            padding: 12px 16px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            color: var(--text);
+            font-family: inherit;
+            font-size: 1rem;
+            transition: all 0.2s;
+        }
+        
+        .form-group input:focus,
+        .form-group textarea:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+        
+        .form-group textarea {
+            min-height: 200px;
+            resize: vertical;
+        }
+        
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+        
+        .script-editor {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 20px;
+            min-height: 300px;
+            font-family: 'Monaco', 'Consolas', monospace;
+            line-height: 1.8;
+            white-space: pre-wrap;
+        }
+        
+        .attachments {
+            margin-top: 20px;
+        }
+        
+        .attachment-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 10px;
+        }
+        
+        .attachment-item {
+            background: var(--surface-light);
+            padding: 10px 16px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .attachment-item img {
+            width: 40px;
+            height: 40px;
+            object-fit: cover;
+            border-radius: 4px;
+        }
+        
+        .upload-area {
+            border: 2px dashed var(--border);
+            border-radius: 8px;
+            padding: 40px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        .upload-area:hover {
+            border-color: var(--primary);
+            background: var(--surface-light);
+        }
+        
+        .pipeline-flow {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 30px;
+            padding: 20px;
+            background: var(--surface);
+            border-radius: 8px;
+        }
+        
+        .flow-step {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 16px;
+            border-radius: 6px;
+            font-size: 0.85rem;
+        }
+        
+        .flow-step.completed {
+            background: rgba(34, 197, 94, 0.2);
+            color: var(--success);
+        }
+        
+        .flow-step.current {
+            background: var(--primary);
+            color: white;
+        }
+        
+        .flow-step.pending {
+            color: var(--text-muted);
+        }
+        
+        .flow-arrow {
+            color: var(--text-muted);
+        }
+        
+        .comments-section {
+            margin-top: 30px;
+            padding-top: 30px;
+            border-top: 1px solid var(--border);
+        }
+        
+        .comment {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+        
+        .comment-avatar {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 0.85rem;
+        }
+        
+        .comment-avatar.atlas {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        }
+        
+        .comment-avatar.clement {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        
+        .comment-content {
+            flex: 1;
+        }
+        
+        .comment-author {
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+        
+        .comment-text {
+            color: var(--text-muted);
+            font-size: 0.95rem;
+        }
+        
+        .comment-time {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            margin-top: 4px;
+        }
+        
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: var(--text-muted);
+        }
+        
+        .empty-state-icon {
+            font-size: 4rem;
+            margin-bottom: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🎬 Content Pipeline</h1>
+        <p style="opacity: 0.9;">From idea to published - manage every stage</p>
+        
+        <div class="header-stats">
+            <div class="stat">
+                <div class="stat-value" id="totalIdeas">0</div>
+                <div class="stat-label">Ideas</div>
+            </div>
+            <div class="stat">
+                <div class="stat-value" id="inProgress">0</div>
+                <div class="stat-label">In Progress</div>
+            </div>
+            <div class="stat">
+                <div class="stat-value" id="readyToPublish">0</div>
+                <div class="stat-label">Ready</div>
+            </div>
+            <div class="stat">
+                <div class="stat-value" id="published">0</div>
+                <div class="stat-label">Published</div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="container">
+        <!-- Sidebar -->
+        <div class="sidebar">
+            <div class="pipeline-nav">
+                <h3>Pipeline Stages</h3>
+                
+                <div class="pipeline-stage active" data-stage="ideas" onclick="selectStage('ideas')">
+                    <span class="stage-icon">💡</span>
+                    <span class="stage-name">Ideas</span>
+                    <span class="stage-count" id="count-ideas">0</span>
+                </div>
+                
+                <div class="pipeline-stage" data-stage="research" onclick="selectStage('research')">
+                    <span class="stage-icon">🔍</span>
+                    <span class="stage-name">Research</span>
+                    <span class="stage-count" id="count-research">0</span>
+                </div>
+                
+                <div class="pipeline-stage" data-stage="scripting" onclick="selectStage('scripting')">
+                    <span class="stage-icon">✍️</span>
+                    <span class="stage-name">Scripting</span>
+                    <span class="stage-count" id="count-scripting">0</span>
+                </div>
+                
+                <div class="pipeline-stage" data-stage="review" onclick="selectStage('review')">
+                    <span class="stage-icon">👀</span>
+                    <span class="stage-name">Review</span>
+                    <span class="stage-count" id="count-review">0</span>
+                </div>
+                
+                <div class="pipeline-stage" data-stage="production" onclick="selectStage('production')">
+                    <span class="stage-icon">🎨</span>
+                    <span class="stage-name">Production</span>
+                    <span class="stage-count" id="count-production">0</span>
+                </div>
+                
+                <div class="pipeline-stage" data-stage="ready" onclick="selectStage('ready')">
+                    <span class="stage-icon">✅</span>
+                    <span class="stage-name">Ready to Publish</span>
+                    <span class="stage-count" id="count-ready">0</span>
+                </div>
+                
+                <div class="pipeline-stage" data-stage="published" onclick="selectStage('published')">
+                    <span class="stage-icon">🚀</span>
+                    <span class="stage-name">Published</span>
+                    <span class="stage-count" id="count-published">0</span>
+                </div>
+            </div>
+            
+            <button class="add-btn" onclick="createNewContent()">
+                + New Content
+            </button>
+        </div>
+        
+        <!-- Main Content -->
+        <div class="main-content">
+            <!-- Content List -->
+            <div class="content-list" id="contentList">
+                <div class="list-header">
+                    <h2 id="listTitle">Ideas</h2>
+                    <button class="filter-btn">Filter ▼</button>
+                </div>
+                <div id="contentItems">
+                    <!-- Content items loaded here -->
+                </div>
+            </div>
+            
+            <!-- Content Editor -->
+            <div class="content-editor" id="editor">
+                <div class="empty-state" id="emptyState">
+                    <div class="empty-state-icon">📝</div>
+                    <h3>Select a content piece to edit</h3>
+                    <p>Or create a new one to get started</p>
+                </div>
+                
+                <div id="editorContent" style="display: none;">
+                    <div class="editor-header">
+                        <div class="editor-actions">
+                            <button class="btn btn-secondary" onclick="moveToPreviousStage()">← Back</button>
+                            <button class="btn btn-success" onclick="moveToNextStage()">Next Stage →</button>
+                            <button class="btn btn-primary" onclick="saveContent()">💾 Save</button>
+                        </div>
+                    </div>
+                    
+                    <div class="editor-body">
+                        <!-- Pipeline Flow -->
+                        <div class="pipeline-flow" id="pipelineFlow">
+                            <!-- Flow steps generated here -->
+                        </div>
+                        
+                        <!-- Title -->
+                        <div class="form-group">
+                            <label>Title</label>
+                            <input type="text" id="contentTitle" placeholder="Enter content title...">
+                        </div>
+                        
+                        <!-- Type & Platform -->
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>Content Type</label>
+                                <select id="contentType">
+                                    <option value="blog">Blog Post</option>
+                                    <option value="video">Video Script</option>
+                                    <option value="social">Social Media</option>
+                                    <option value="email">Email Newsletter</option>
+                                    <option value="podcast">Podcast Episode</option>
+                                    <option value="course">Course Lesson</option>
+                                </select>
+                            </div>
+                            
+                            <div class="form-group">
+                                <label>Platform</label>
+                                <select id="contentPlatform">
+                                    <option value="youtube">YouTube</option>
+                                    <option value="blog">Blog/Website</option>
+                                    <option value="twitter">Twitter/X</option>
+                                    <option value="linkedin">LinkedIn</option>
+                                    <option value="instagram">Instagram</option>
+                                    <option value="tiktok">TikTok</option>
+                                    <option value="newsletter">Newsletter</option>
+                                    <option value="podcast">Podcast</option>
+                                </select>
+                            </div>
+                        </div>
+                        
+                        <!-- Idea/Notes -->
+                        <div class="form-group">
+                            <label>Idea / Notes</label>
+                            <textarea id="contentIdea" placeholder="What's the core idea? Key points to cover?"></textarea>
+                        </div>
+                        
+                        <!-- Research -->
+                        <div class="form-group">
+                            <label>Research & Links</label>
+                            <textarea id="contentResearch" placeholder="Sources, references, links..."></textarea>
+                        </div>
+                        
+                        <!-- Script/Content -->
+                        <div class="form-group">
+                            <label>Full Script / Content</label>
+                            <textarea id="contentScript" placeholder="Write your full script or content here..." style="min-height: 400px;"></textarea>
+                        </div>
+                        
+                        <!-- Attachments -->
+                        <div class="form-group attachments">
+                            <label>Attachments (Images, Files)</label>
+                            
+                            <div class="upload-area" onclick="document.getElementById('fileUpload').click()">
+                                <p>📎 Click to upload or drag files here</p>
+                                <input type="file" id="fileUpload" multiple style="display: none;" onchange="handleFileUpload(event)">
+                            </div>
+                            
+                            <div class="attachment-list" id="attachmentList">
+                                <!-- Attachments shown here -->
+                            </div>
+                        </div>
+                        
+                        <!-- Publishing Details -->
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>Scheduled Date</label>
+                                <input type="date" id="scheduledDate">
+                            </div>
+                            
+                            <div class="form-group">
+                                <label>Assigned To</label>
+                                <select id="assignedTo">
+                                    <option value="clement">Clement</option>
+                                    <option value="atlas">Atlas</option>
+                                    <option value="both">Both</option>
+                                </select>
+                            </div>
+                        </div>
+                        
+                        <!-- Comments -->
+                        <div class="comments-section">
+                            <h3>💬 Comments</h3>
+                            
+                            <div id="commentsList">
+                                <!-- Comments loaded here -->
+                            </div>
+                            
+                            <div style="margin-top: 20px; display: flex; gap: 10px;">
+                                <input type="text" id="newComment" placeholder="Add a comment..." style="flex: 1;">
+                                <button class="btn btn-primary" onclick="addComment()">Send</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        // Pipeline stages
+        const stages = ['ideas', 'research', 'scripting', 'review', 'production', 'ready', 'published'];
+        const stageLabels = {
+            'ideas': '💡 Ideas',
+            'research': '🔍 Research',
+            'scripting': '✍️ Scripting',
+            'review': '👀 Review',
+            'production': '🎨 Production',
+            'ready': '✅ Ready',
+            'published': '🚀 Published'
+        };
+        
+        // Sample data
+        let contentPieces = [
+            {
+                id: 1,
+                title: "10 AI Tools That Will 10x Your Productivity",
+                type: "video",
+                platform: "youtube",
+                stage: "ideas",
+                idea: "Showcase the best AI tools for productivity with demos",
+                research: "",
+                script: "",
+                scheduledDate: "",
+                assignedTo: "atlas",
+                attachments: [],
+                comments: [
+                    { author: "atlas", text: "Great idea! Should we focus on free tools only?", time: "2024-02-20 10:00" }
+                ],
+                created: "2024-02-20"
+            },
+            {
+                id: 2,
+                title: "How to Build a SaaS in 2024",
+                type: "blog",
+                platform: "blog",
+                stage: "scripting",
+                idea: "Complete guide from idea to launch",
+                research: "https://example.com/saas-guide\nhttps://example.com/pricing",
+                script: "Introduction:\n\nBuilding a SaaS has never been easier...",
+                scheduledDate: "2024-02-25",
+                assignedTo: "clement",
+                attachments: [],
+                comments: [],
+                created: "2024-02-19"
+            }
+        ];
+        
+        let currentStage = 'ideas';
+        let selectedContent = null;
+        
+        // Initialize
+        function init() {
+            updateStats();
+            selectStage('ideas');
+        }
+        
+        function updateStats() {
+            const counts = {};
+            stages.forEach(stage => counts[stage] = 0);
+            contentPieces.forEach(piece => {
+                if (counts[piece.stage] !== undefined) {
+                    counts[piece.stage]++;
+                }
+            });
+            
+            document.getElementById('totalIdeas').textContent = counts['ideas'];
+            document.getElementById('inProgress').textContent = 
+                counts['research'] + counts['scripting'] + counts['review'] + counts['production'];
+            document.getElementById('readyToPublish').textContent = counts['ready'];
+            document.getElementById('published').textContent = counts['published'];
+            
+            stages.forEach(stage => {
+                const el = document.getElementById(`count-${stage}`);
+                if (el) el.textContent = counts[stage];
+            });
+        }
+        
+        function selectStage(stage) {
+            currentStage = stage;
+            
+            // Update active state
+            document.querySelectorAll('.pipeline-stage').forEach(el => {
+                el.classList.remove('active');
+            });
+            document.querySelector(`[data-stage="${stage}"]`).classList.add('active');
+            
+            // Update list title
+            document.getElementById('listTitle').textContent = stageLabels[stage];
+            
+            // Render content list
+            renderContentList();
+        }
+        
+        function renderContentList() {
+            const container = document.getElementById('contentItems');
+            const filtered = contentPieces.filter(p => p.stage === currentStage);
+            
+            if (filtered.length === 0) {
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-state-icon">📭</div>
+                        <p>No content in this stage</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            container.innerHTML = filtered.map(piece => `
+                <div class="content-item ${selectedContent?.id === piece.id ? 'active' : ''}" 
+                     onclick="selectContent(${piece.id})">
+                    <div class="content-title">${piece.title}</div>
+                    <div class="content-meta">
+                        <span class="content-type">${piece.type}</span>
+                        <span>${piece.assignedTo === 'clement' ? '👤 Clement' : '🤖 Atlas'}</span>
+                    </div>
+                </div>
+            `).join('');
+        }
+        
+        function selectContent(id) {
+            selectedContent = contentPieces.find(p => p.id === id);
+            if (!selectedContent) return;
+            
+            // Update UI
+            document.querySelectorAll('.content-item').forEach(el => el.classList.remove('active'));
+            event.currentTarget.classList.add('active');
+            
+            // Show editor
+            document.getElementById('emptyState').style.display = 'none';
+            document.getElementById('editorContent').style.display = 'block';
+            
+            // Populate fields
+            document.getElementById('contentTitle').value = selectedContent.title;
+            document.getElementById('contentType').value = selectedContent.type;
+            document.getElementById('contentPlatform').value = selectedContent.platform;
+            document.getElementById('contentIdea').value = selectedContent.idea;
+            document.getElementById('contentResearch').value = selectedContent.research;
+            document.getElementById('contentScript').value = selectedContent.script;
+            document.getElementById('scheduledDate').value = selectedContent.scheduledDate;
+            document.getElementById('assignedTo').value = selectedContent.assignedTo;
+            
+            // Render pipeline flow
+            renderPipelineFlow();
+            
+            // Render comments
+            renderComments();
+            
+            // Render attachments
+            renderAttachments();
+        }
+        
+        function renderPipelineFlow() {
+            const container = document.getElementById('pipelineFlow');
+            const currentIdx = stages.indexOf(selectedContent.stage);
+            
+            container.innerHTML = stages.map((stage, idx) => {
+                let status = 'pending';
+                if (idx < currentIdx) status = 'completed';
+                if (idx === currentIdx) status = 'current';
+                
+                return `
+                    <div class="flow-step ${status}">
+                        ${stageLabels[stage].split(' ')[0]}
+                    </div>
+                    ${idx < stages.length - 1 ? '<span class="flow-arrow">→</span>' : ''}
+                `;
+            }).join('');
+        }
+        
+        function renderComments() {
+            const container = document.getElementById('commentsList');
+            if (!selectedContent.comments || selectedContent.comments.length === 0) {
+                container.innerHTML = '<p style="color: var(--text-muted);">No comments yet</p>';
+                return;
+            }
+            
+            container.innerHTML = selectedContent.comments.map(c => `
+                <div class="comment">
+                    <div class="comment-avatar ${c.author}">${c.author === 'clement' ? 'C' : 'A'}</div>
+                    <div class="comment-content">
+                        <div class="comment-author">${c.author === 'clement' ? 'Clement' : 'Atlas'}</div>
+                        <div class="comment-text">${c.text}</div>
+                        <div class="comment-time">${c.time}</div>
+                    </div>
+                </div>
+            `).join('');
+        }
+        
+        function renderAttachments() {
+            const container = document.getElementById('attachmentList');
+            if (!selectedContent.attachments || selectedContent.attachments.length === 0) {
+                container.innerHTML = '';
+                return;
+            }
+            
+            container.innerHTML = selectedContent.attachments.map(a => `
+                <div class="attachment-item">
+                    ${a.type === 'image' ? `<img src="${a.url}" alt="">` : '📄'}
+                    <span>${a.name}</span>
+                </div>
+            `).join('');
+        }
+        
+        function createNewContent() {
+            const title = prompt('Content title:');
+            if (!title) return;
+            
+            const newPiece = {
+                id: Date.now(),
+                title: title,
+                type: 'blog',
+                platform: 'blog',
+                stage: currentStage,
+                idea: '',
+                research: '',
+                script: '',
+                scheduledDate: '',
+                assignedTo: 'clement',
+                attachments: [],
+                comments: [],
+                created: new Date().toISOString().split('T')[0]
+            };
+            
+            contentPieces.push(newPiece);
+            updateStats();
+            renderContentList();
+        }
+        
+        function saveContent() {
+            if (!selectedContent) return;
+            
+            selectedContent.title = document.getElementById('contentTitle').value;
+            selectedContent.type = document.getElementById('contentType').value;
+            selectedContent.platform = document.getElementById('contentPlatform').value;
+            selectedContent.idea = document.getElementById('contentIdea').value;
+            selectedContent.research = document.getElementById('contentResearch').value;
+            selectedContent.script = document.getElementById('contentScript').value;
+            selectedContent.scheduledDate = document.getElementById('scheduledDate').value;
+            selectedContent.assignedTo = document.getElementById('assignedTo').value;
+            
+            renderContentList();
+            alert('Content saved! 💾');
+        }
+        
+        function moveToNextStage() {
+            if (!selectedContent) return;
+            
+            const currentIdx = stages.indexOf(selectedContent.stage);
+            if (currentIdx < stages.length - 1) {
+                selectedContent.stage = stages[currentIdx + 1];
+                updateStats();
+                renderContentList();
+                renderPipelineFlow();
+                selectStage(selectedContent.stage);
+            }
+        }
+        
+        function moveToPreviousStage() {
+            if (!selectedContent) return;
+            
+            const currentIdx = stages.indexOf(selectedContent.stage);
+            if (currentIdx > 0) {
+                selectedContent.stage = stages[currentIdx - 1];
+                updateStats();
+                renderContentList();
+                renderPipelineFlow();
+                selectStage(selectedContent.stage);
+            }
+        }
+        
+        function addComment() {
+            if (!selectedContent) return;
+            
+            const text = document.getElementById('newComment').value;
+            if (!text.trim()) return;
+            
+            selectedContent.comments.push({
+                author: 'clement', // In real app, detect current user
+                text: text,
+                time: new Date().toLocaleString()
+            });
+            
+            document.getElementById('newComment').value = '';
+            renderComments();
+        }
+        
+        function handleFileUpload(event) {
+            if (!selectedContent) return;
+            
+            const files = Array.from(event.target.files);
+            files.forEach(file => {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    selectedContent.attachments.push({
+                        name: file.name,
+                        type: file.type.startsWith('image/') ? 'image' : 'file',
+                        url: e.target.result
+                    });
+                    renderAttachments();
+                };
+                reader.readAsDataURL(file);
+            });
+        }
+        
+        // Initialize
+        init();
+    </script>
+</body>
+</html>
